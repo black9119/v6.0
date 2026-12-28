@@ -1,0 +1,31 @@
+{
+  "_说明": "复制为 config.json 即可生效；命令行参数优先级更高。",
+  "lan": {
+    "ports": [9500],
+    "host": "0.0.0.0"
+  },
+  "zego": {
+    "enabled": false,
+    "appId": 0,
+    "appSign": "",
+    "server": "",
+    "roomPrefix": "vc_",
+    "inStreamPrefix": "vc_in_",
+    "outStreamPrefix": "vc_out_"
+  },
+  "voice": {
+    "default": "mv_yuqian",
+    "steps": 3,
+    "threads": 4,
+    "maxLagSeconds": 0.8
+  },
+  "limits": {
+    "maxSessions": 8,
+    "idleSeconds": 90
+  },
+  "panel": {
+    "enabled": true,
+    "port": 9600,
+    "host": "127.0.0.1"
+  }
+}

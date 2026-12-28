@@ -1,68 +1,185 @@
-# pc-server — 本地变声服务器（PC 端）
+# 本地变声服务器 · PC 端 6.0（图形面板版）
 
-Node.js + onnxruntime-node（CPU）实现的 UDP 变声服务。手机 App「本地服务器」把 48k PCM 发过来，
-这里做 48k→16k → MeanVC2 流式变声 → 16k→48k 再发回手机。
+手机「本地服务器」App 把麦克风音频发到这台 PC，PC 用 MeanVC2 做流式变声再回传。
+6.0 把原来的命令行窗口升级成了**图形面板**，并把「通话线路」抽成了可插拔的适配器，
+给后面的多设备并发和 Zego 跨网通话留好了位置。
 
-## 文件
+```
+手机 ─┬─ LAN-UDP（同一 WiFi，已可用）──┐
+      └─ Zego 中继（跨网络，待接 AppID）─┤→ Hub（会话表 / 并发上限 / 统计）
+                                        └→ Session：48k→16k → MeanVC2 → 16k→48k → 原路回传
+```
 
-| 文件 | 说明 |
+---
+
+## 1. 怎么启动
+
+| 脚本 | 用途 |
 |---|---|
-| `server.js` | UDP 服务 + 会话 + 重采样 + 调度/统计 |
-| `mv2_engine.js` | MeanVC2 流式引擎（来源 `meanvc2/js/mv2_engine.js`，浏览器/Node 共用；新增 `opts.steps`） |
-| `models/` | `content_160ms.onnx`（75MB）、`dit_120ms.onnx`（18MB）、`vocoder.onnx`（8.5MB）、24 个 `spk_*.f32` |
-| `PROTOCOL.md` | UDP 协议说明 |
-| `tools/udp_client_test.py` | PC 上自测：把 16k wav 当手机麦克风发过去，回传存 wav |
-| `tools/test_engine.js` | 离线引擎测速（不经过网络） |
-| `启动服务器.bat` 等 | Windows 启动脚本 |
+| **启动控制面板.bat** | 推荐。开面板 + 自动打开浏览器 |
+| 启动服务器.bat | 同上，但手动开浏览器（面板地址在窗口里） |
+| 启动服务器-直通.bat | 不加载模型，原声直传，只验链路（秒启动） |
+| 启动服务器-快速1步.bat | 最省 CPU 的变声配置，慢机器用 |
+| 启动服务器-不开面板.bat | 只要命令行窗口 |
+| 放行防火墙.bat | 放行 UDP 9500（手机连不上时执行一次） |
 
-## 运行
+面板默认地址 `http://127.0.0.1:9600`。启动窗口第一屏会打印**本机局域网 IP**，
+把它和端口填到手机 App 里就能连。
 
-**Windows 免安装包**（`本地服务器-PC端.zip`）已带 `runtime\node.exe` 和 win32 版 `node_modules`：
+---
 
+## 2. 面板上有什么
+
+- **顶栏 KPI**：运行时长 / 在线会话 / 平均 RTF / 理论可带路数 / 进程 CPU / 内存
+- **线路 · 局域网 UDP**：每个监听端口一行，实时收包数与坏包数；可在线加/减端口
+- **线路 · Zego 中继**：SDK 状态、AppID / AppSign 配置、启用与停用
+- **引擎与容量**：模型加载耗时、步数/线程/音色数、默认音色、并发上限与峰值
+- **在线会话表**：每路一行 —— 线路、设备地址、当前音色（可下拉直接切换）、
+  变声/直通（可一键切）、RTF、积压、丢帧、时长、踢出
+- **实时 RTF 曲线**：最近 60 秒，虚线是 1.0 实时边界；绿色跟上、橙色勉强、红色跟不上
+- **运行日志**：服务端事件流
+
+面板每秒通过 WebSocket 推一次快照；WebSocket 断了会自动退回轮询并重连。
+
+> 默认只绑 `127.0.0.1`，只有本机能打开。要在另一台电脑看，启动时加
+> `--panel-host 0.0.0.0 --panel-token 你的口令`，访问时带 `?t=口令`。
+
+---
+
+## 3. 扩容怎么考虑
+
+这一版不是"能跑两路"就完了，几个关键点都在架构里：
+
+| 维度 | 做法 | 上限在哪 |
+|---|---|---|
+| **音频处理** | 三个 ONNX 会话（content/dit/vocoder）**全进程共享一份**，每路会话只多几百 KB 流状态 | 内存/显存不随路数线性涨 |
+| **并发执行** | 每路独立队列，同一时刻只有一路在跑推理，超时积压就丢最旧块 | 单线程推理 = 时间片轮转 |
+| **接入端口** | 一个进程可同时监听多个 UDP 端口（`--ports 9500,9501`），面板可在线增减 | 多台手机分散接入，便于分线路统计 |
+| **会话上限** | `--max-sessions`（默认 8），超了回 `error` 并计数「被拒接入」 | 防止无边界并发把 CPU 打爆 |
+| **容量可视化** | 面板直接给 `理论可带 = 1 ÷ RTF`，并显示峰值与被拒次数 | 这就是"要不要加机器"的判断依据 |
+| **设备重连** | 同 IP 换源端口重连时自动回收旧会话，不堆僵尸行 | 面板不会被幽灵会话占满 |
+| **横向扩展** | 每台 PC 是一个独立节点，手机端指向不同 IP 即可分流 | 再多路就多台机器，不需要改协议 |
+
+一句话：**RTF 说了算**。RTF 0.8 → 一台机器现实只带得动 1 路；
+真要 3~4 路并发实时，得靠显卡那台（RTX2060）或按节点分流。
+
+---
+
+## 4. Zego 线路（跨网络）
+
+### 为什么需要
+LAN-UDP 只在一个局域网里成立。手机用 4G、在别的网段、在外地时就接不上。
+Zego 负责 NAT 穿透、丢包重传、抖动缓冲、跨网寻址，PC 只要作为"中继节点"加入房间。
+
+### 目标拓扑
 ```
-双击 启动服务器.bat            # 默认：9500 端口，mv_yuqian，3 步 DiT
-双击 启动服务器-直通.bat       # --bypass：不加载模型，原声回传（先测这个）
-双击 启动服务器-快速1步.bat    # --steps 1：慢机器加速
+手机A ──推流 vc_in_A ─┐
+                      ├─ Zego 云 ─→ PC：取 vc_in_* 的 PCM → 变声 → 推 vc_out_A / vc_out_B
+手机B ──推流 vc_in_B ─┘                 → 手机端播放 vc_out_<自己>
 ```
+每台手机一个 `streamId`，会话模型与 LAN 完全一致（同一套 Hub/Session/面板表格）。
 
-**自己装 Node 也行**（Node 18+）：
+### 命名约定
+- 房间：`vc_<房间号>`（默认前缀 `vc_`）
+- 上行：`vc_in_<deviceId>`
+- 下行：`vc_out_<deviceId>`
+
+### 现在的状态（不糊弄）
+- **线路适配层已经接好**：`routes/zego_relay.js` 里的 `injectPcm(streamId, f32)` 是远端音频的统一入口，
+  进来的 PCM 走与 LAN 完全相同的 Session 管线；`bridge.pushPcm` 是推出去的钩子。
+- **真实云通信还差三样东西**：官方 Node.js SDK（`zego-express-engine`，含平台二进制）、
+  **AppID / AppSign**、以及公网带宽。没有这些凭据，编造 SDK 调用没有意义，所以现在如实显示「待接入」。
+- 面板上可以先填 AppID / AppSign 并保存，配置会写回 `config.json`。
+
+### 拿到 AppID 后要做的三件事
+1. `npm i zego-express-engine`（Windows 需配套 `libzegozegoexpressengine.dll`）
+2. `createEngine(appId, appSign)` → `loginRoom(roomId, user)`
+3. 两个方向各接一处（`routes/zego_relay.js` 里已标明位置）：
+   - 进：订阅 `vc_in_*`，开自定义音频前处理 / 取 PCM 回调 → `route.injectPcm(streamId, f32)`
+   - 出：自定义采集推 `vc_out_*`，`transport.sendPcm` 里交给 `bridge.pushPcm`
+
+接口名以官方文档为准，接入点已用注释固化，不需要再改音频管线。
+
+### 现在就能验证这条线路的音频质量（不用 SDK）
+```bash
+node tools/zego_sim.js --sec 5            # 模拟一路远端 PCM → 变声 → 统计输出
+node tools/zego_sim.js --bypass --sec 3   # 只验管线，秒出
+```
+实测（本机 2 核）：5 秒输入 → 4.54 秒输出，RTF 0.88，RMS 正常 —— 与 LAN 同一套代码路径。
+
+---
+
+## 5. 本机自测（不用手机）
 
 ```bash
-cd pc-server
-npm install            # 只装 onnxruntime-node
-node server.js
+# 1) 起服务（另开一个窗口）
+启动服务器.bat
+
+# 2) 用测试客户端扮演手机，8 秒音频
+python tools/udp_client_test.py --wav src_8s.wav --voice mv_yuqian --out out.wav
+
+# 3) 只看链路、不跑模型
+python tools/udp_client_test.py --wav src_8s.wav --mode bypass --out out_bypass.wav
+```
+测试客户端支持 `--bind 127.0.0.2` 伪造第二台设备，面板上就能看到两路会话。
+
+---
+
+## 6. 性能预期（如实）
+
+| 机器 | 推荐配置 | 预期 |
+|---|---|---|
+| 本机测试云主机（2 核） | 1~2 步 / 2 线程 | RTF 0.7~1.1，勉强 1 路 |
+| X202E（i3-2365M / 4G / HDD） | `--bypass` 先验链路，再 1 步 | 1 步约 1.5~3，只能听效果不能长期用 |
+| RTX2060 那台 | 3~4 步 / 4 线程 | 预期 RTF 明显小于 1，可带 1~2 路实时 |
+
+**结论**：X202E 用来验链路和听音色，正式跑请把整个 `本地变声服务器` 文件夹拷到显卡那台。
+
+---
+
+## 7. 命令行参数
+
+```
+--ports 9500,9501     监听端口（可多个）        --port 9500     单端口（等价）
+--host 0.0.0.0        监听地址                  --voice mv_yuqian  默认音色
+--steps 1..4          DiT 步数（越小越快）       --threads N     ORT 线程数
+--bypass              不加载模型，原声直传        --max-lag 0.8   输入积压上限（秒）
+--max-sessions 8      并发会话上限               --config config.json  配置文件
+--panel-port 9600     面板端口                  --no-panel      不开面板
+--panel-host 127.0.0.1 面板绑定地址              --panel-token X 局域网看面板的口令
 ```
 
-## 参数
+配置文件模板见 `config.example.json`（复制成 `config.json` 生效，命令行优先级更高）。
+
+---
+
+## 8. 目录结构
 
 ```
---port 9500        监听端口
---voice mv_yuqian  默认音色（手机可在 App 里热切）
---steps 3          DiT 步数 1..4；1 最快、音色略糙
---threads N        ONNX Runtime intra-op 线程数（默认 min(4, 核数)）
---bypass           不加载模型，只做原声直传
---max-lag 0.8      输入积压上限（秒），超了丢最旧
+本地变声服务器\
+├── 启动控制面板.bat / 启动服务器*.bat / 放行防火墙.bat
+├── server.js              装配器：配置 → 引擎池 → Hub → 线路 → 面板
+├── core\
+│   ├── engine.js          ONNX 模型池（全进程共享会话，按会话建流）
+│   ├── session.js         一路音频的全流程（拼帧/重采样/排队/推理/回传）
+│   ├── hub.js             会话表、并发上限、事件、统计、容量估算
+│   ├── resample.js        48k↔16k（96 抽头 Blackman sinc，与 iOS 端同参数）
+│   └── util.js            参数/日志/配置
+├── routes\
+│   ├── lan_udp.js         LAN-UDP 线路（LSV1 协议，多端口）
+│   └── zego_relay.js      Zego 中继线路（适配层已就绪，等 SDK 与 AppID）
+├── panel\
+│   ├── server.js          零依赖 HTTP + WebSocket（自己实现握手与分帧）
+│   └── index.html         单文件面板（ES5，无第三方库，离线可用）
+├── models\                3 个 ONNX + 24 个音色向量
+├── tools\                 自测脚本（UDP 客户端、引擎吞吐、Zego 模拟）
+└── runtime\node.exe       便携版 Node（双击即用，不用装环境）
 ```
 
-## 自测（不用手机）
+## 9. 常见问题
 
-```bash
-# 1) 引擎离线测速
-node tools/test_engine.js                     # STEPS=1 node tools/test_engine.js
-
-# 2) UDP 全链路自测（另开终端跑 server.js）
-python3 tools/udp_client_test.py --wav test16k.wav --voice mv_yuqian --out out48k.wav
-```
-
-## 选 Windows 便携包说明
-
-- `runtime\node.exe`：Node.js Windows x64 便携版
-- `node_modules\onnxruntime-node`：已裁剪为只剩 `win32/x64` 原生库（~137MB）
-- 其它平台目录（darwin/linux32/linux64/arm64）不在包里；Linux 上开发请自行 `npm install`
-- 模型 100MB+，全部在 `models/`，跟仓库走
-
-## 已知限制
-
-- 单进程单线程事件循环；1 台手机够用，多手机并发会排队（每会话独立引擎状态，互不串音）
-- `mv2_engine.js` 的缓存数组不回收，长时间单会话内存会涨、KV 注意力越来越慢；重连或重启服务器即可
-- 不做 GPU EP（X202E 无独显）；RTX2060 机器上后续可把 `executionProviders` 换成 CUDA/DML
+- **手机连不上**：先确认手机和 PC 在同一 WiFi；再执行 `放行防火墙.bat`；面板上看端口是否「已监听」。
+- **面板数字是灰的**：WebSocket 没连上，看底部状态条；仍可用，只是每秒轮询。
+- **一直橙色/红色 RTF**：降 `--steps`，或换机器；面板「理论可带」会同步变化。
+- **切音色时有一小段停顿**：正常，会先 flush 旧流的尾音再建新流。
+- **面板打不开**：检查 9600 是否被占用，或用 `--panel-port 9601`。

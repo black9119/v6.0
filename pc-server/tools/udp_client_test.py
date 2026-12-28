@@ -25,6 +25,7 @@ def ctrl(obj):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--host', default='127.0.0.1')
+    ap.add_argument('--bind', default='', help='绑定的本地源 IP，模拟多台不同手机（如 127.0.0.2）')
     ap.add_argument('--port', type=int, default=9500)
     ap.add_argument('--wav', required=True)
     ap.add_argument('--voice', default='mv_yuqian')
@@ -44,6 +45,8 @@ def main():
     pcm48 = np.clip(x48 * 32767.0, -32768, 32767).astype(np.int16)
 
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    if a.bind:
+        s.bind((a.bind, 0))
     s.settimeout(0.5)
     addr = (a.host, a.port)
     s.sendto(ctrl({'cmd': 'hello', 'voice': a.voice, 't': time.time()}), addr)

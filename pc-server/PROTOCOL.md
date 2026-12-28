@@ -70,3 +70,38 @@ node server.js --port 9511 --steps 1
 python3 tools/udp_client_test.py --port 9511 --wav test16k.wav --voice mv_yuqian --out out.wav
 python3 tools/udp_client_test.py --port 9511 --wav test16k.wav --mode bypass --out bypass.wav
 ```
+---
+
+## 图形面板接口（6.0 新增）
+
+面板是本机的一个 HTTP + WebSocket 服务，默认 `127.0.0.1:9600`，与音频协议的 UDP 端口互不影响。
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/` | 面板页面（单文件，无外部依赖） |
+| GET | `/api/state` | 全量快照：引擎、线路、会话列表、统计、RTF 历史、日志 |
+| GET | `/api/voices` | 音色 id 列表 |
+| POST | `/api/action` | 操作，body = `{"action":"...","args":{...}}` |
+| WS | `/ws` | 每秒推 `{"type":"state","data":<快照>}` |
+
+### 支持的操作（`/api/action`）
+
+| action | args | 作用 |
+|---|---|---|
+| `session.voice` | `key`, `voice` | 给指定会话切音色（流式重建，先 flush 尾音） |
+| `session.mode` | `key`, `mode` = `meanvc2`/`bypass` | 变声 / 直通切换 |
+| `session.reset` | `key` | 清空该会话的输入与下行缓冲，重建流 |
+| `session.kick` | `key` | 断开该会话 |
+| `session.defaultVoice` | `voice` | 改默认音色（只影响之后新接入的会话） |
+| `route.addPort` | `route:"lan"`, `port` | 在线新增 UDP 监听端口 |
+| `route.removePort` | `route:"lan"`, `port` | 关掉一个端口（至少保留一个） |
+| `route.toggle` | `route:"zego"` | 启用 / 停用 Zego 线路 |
+| `route.configure` | `route:"zego"`, `appId`, `appSign`, `enabled` | 保存 Zego 配置（写回 config.json） |
+| `log.clear` | — | 清空面板日志 |
+
+### 会话 key 规则
+
+- LAN 线路：`lan:<手机IP>:<手机源端口>`
+- Zego 线路：`zego:<deviceId>`（deviceId = 上行流名去掉 `vc_in_`）
+
+同一 IP 换源端口重连时，旧会话（静默 ≥1.2 秒）会被自动回收，不会在面板上堆积。

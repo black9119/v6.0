@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本地变声服务器 · 控制面板</title>
+<style>
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: #0d1117; color: #d7dde4; font: 13px/1.55 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+b, strong { font-weight: 600; }
+.mono { font-family: Consolas, "Cascadia Mono", Menlo, monospace; }
+
+/* ---------- 顶栏 ---------- */
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 18px; background: #12181f; border-bottom: 1px solid #232b35;
+}
+.brand { display: flex; align-items: center; }
+.logo {
+  width: 34px; height: 34px; border-radius: 9px; margin-right: 11px;
+  background: linear-gradient(140deg, #2f81f7, #1f6feb);
+  color: #fff; font-weight: 700; font-size: 13px; letter-spacing: .5px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 1px rgba(47,129,247,.35), 0 4px 14px rgba(31,111,235,.35);
+}
+.brand h1 { font-size: 15px; margin: 0; font-weight: 600; letter-spacing: .3px; }
+.brand p { margin: 0; font-size: 11px; color: #6b7684; }
+.kpis { display: flex; }
+.kpi {
+  min-width: 82px; padding: 0 14px; border-left: 1px solid #232b35; text-align: right;
+}
+.kpi:first-child { border-left: 0; }
+.kpi label { display: block; font-size: 10px; color: #6b7684; letter-spacing: .6px; }
+.kpi b { font-size: 16px; font-weight: 600; font-family: Consolas, Menlo, monospace; }
+.g { color: #3ddc97; } .o { color: #f2b73d; } .r { color: #ff6b6b; } .b { color: #5aa9ff; } .dim { color: #6b7684; }
+
+/* ---------- 主体 ---------- */
+main { flex: 1; display: flex; overflow: hidden; }
+.col { display: flex; flex-direction: column; overflow: hidden; }
+.col.left { width: 336px; min-width: 336px; padding: 12px; overflow-y: auto; border-right: 1px solid #1c232c; }
+.col.right { flex: 1; padding: 14px; }
+
+.col.left > .card, .col.right > .card { flex: 0 0 auto; }
+.card {
+  background: #12181f; border: 1px solid #222a34; border-radius: 10px;
+  margin-bottom: 10px; overflow: hidden;
+}
+.card:last-child { margin-bottom: 0; }
+.card-h {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 12px; border-bottom: 1px solid #1e252e;
+  background: #141b23;
+}
+.card-h .t { font-size: 12px; font-weight: 600; letter-spacing: .3px; color: #b8c2ce; }
+.card-h .t i { font-style: normal; color: #5b6674; font-weight: 400; margin-left: 6px; }
+.card-b { padding: 11px 12px; }
+
+.pill {
+  display: inline-block; padding: 1px 8px; border-radius: 20px; font-size: 10px;
+  letter-spacing: .4px; line-height: 16px; border: 1px solid transparent;
+}
+.pill.ok { color: #3ddc97; background: rgba(61,220,151,.1); border-color: rgba(61,220,151,.3); }
+.pill.warn { color: #f2b73d; background: rgba(242,183,61,.1); border-color: rgba(242,183,61,.3); }
+.pill.off { color: #7c8797; background: rgba(124,135,151,.1); border-color: rgba(124,135,151,.28); }
+.pill.err { color: #ff6b6b; background: rgba(255,107,107,.1); border-color: rgba(255,107,107,.3); }
+
+.row { display: flex; align-items: center; justify-content: space-between; padding: 3px 0; }
+.row .k { color: #8b95a3; font-size: 12px; }
+.row .v { font-size: 12px; font-family: Consolas, Menlo, monospace; }
+
+.portrow {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 5px 8px; margin: 4px 0; background: #0e141b; border: 1px solid #1e252e; border-radius: 6px;
+}
+.portrow .addr { font-family: Consolas, Menlo, monospace; font-size: 12px; }
+.portrow .meta { font-size: 11px; color: #6b7684; }
+
+input[type=text], input[type=password], input[type=number], select {
+  background: #0b1016; color: #d7dde4; border: 1px solid #2a333f; border-radius: 6px;
+  padding: 4px 7px; font: 12px Consolas, "Microsoft YaHei", monospace; outline: none;
+}
+input:focus, select:focus { border-color: #2f81f7; }
+input::placeholder { color: #4d5764; }
+
+button {
+  background: #1d242e; color: #c9d3df; border: 1px solid #2c3642; border-radius: 6px;
+  padding: 4px 10px; font-size: 12px; cursor: pointer; font-family: inherit;
+}
+button:hover { background: #232c38; border-color: #3a4655; }
+button.pri { background: #1f6feb; border-color: #2f81f7; color: #fff; }
+button.pri:hover { background: #2b7ff5; }
+button.gh { background: transparent; color: #7c8797; }
+button.gh:hover { color: #c9d3df; }
+button.mini { padding: 1px 7px; font-size: 11px; }
+
+.tag { display: inline-block; padding: 0 6px; border-radius: 4px; font-size: 10px; line-height: 16px; }
+.tag.bypass { color: #f2b73d; background: rgba(242,183,61,.12); }
+.tag.vc { color: #5aa9ff; background: rgba(90,169,255,.12); }
+
+.hint { font-size: 11px; color: #5b6674; line-height: 1.5; margin-top: 6px; }
+
+/* ---------- 会话表 ---------- */
+#sessions table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+th {
+  text-align: left; font-size: 10px; font-weight: 500; color: #6b7684; letter-spacing: .5px;
+  padding: 0 6px 6px; border-bottom: 1px solid #1e252e;
+}
+td { padding: 6px; border-bottom: 1px solid #171e26; font-size: 12px; vertical-align: middle; overflow: hidden; }
+td .ell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num { font-family: Consolas, Menlo, monospace; }
+.empty { padding: 26px 10px; text-align: center; color: #5b6674; font-size: 12px; line-height: 1.9; }
+.empty b { color: #9aa6b4; }
+
+/* ---------- 图表 ---------- */
+.col.right .card:last-child { flex: 1; display: flex; flex-direction: column; min-height: 150px; }
+.chartwrap { position: relative; flex: 1; min-height: 96px; }
+#chart { display: block; width: 100%; height: 100%; }
+
+/* ---------- 日志 ---------- */
+footer.logs {
+  height: 150px; min-height: 150px; border-top: 1px solid #1c232c; background: #0b1016;
+  display: flex; flex-direction: column;
+}
+.logs-h {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 14px; border-bottom: 1px solid #161d25; font-size: 11px; color: #6b7684;
+}
+.logs-b { flex: 1; overflow-y: auto; padding: 6px 14px; font: 11.5px/1.7 Consolas, Menlo, monospace; }
+.logline { white-space: pre-wrap; word-break: break-all; }
+.logline .ts { color: #4d5764; }
+.logline .ky { color: #5aa9ff; }
+.logline.warn { color: #f2b73d; }
+
+.statusbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 4px 14px; background: #12181f; border-top: 1px solid #1c232c; font-size: 11px; color: #6b7684;
+}
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; background: #4d5764; }
+.dot.on { background: #3ddc97; box-shadow: 0 0 6px rgba(61,220,151,.8); }
+.dot.off { background: #ff6b6b; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">VC</div>
+    <div>
+      <h1>本地变声服务器</h1>
+      <p id="hdr-sub">v6.0 · PC 变声中继 · 图形面板</p>
+    </div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><label>运行时长</label><b id="k-up">--</b></div>
+    <div class="kpi"><label>在线会话</label><b id="k-sess">--</b></div>
+    <div class="kpi"><label>平均 RTF</label><b id="k-rtf" class="dim">--</b></div>
+    <div class="kpi"><label>理论可带</label><b id="k-cap" class="dim">--</b></div>
+    <div class="kpi"><label>进程 CPU</label><b id="k-cpu" class="dim">--</b></div>
+    <div class="kpi"><label>内存</label><b id="k-mem" class="dim">--</b></div>
+  </div>
+</header>
+
+<main>
+  <section class="col left">
+    <div class="card" id="card-lan">
+      <div class="card-h"><span class="t">线路 · 局域网 UDP<i>同一 WiFi 直连</i></span><span id="lan-pill" class="pill off">--</span></div>
+      <div class="card-b">
+        <div id="lan-ports"></div>
+        <div style="display:flex; margin-top:8px;">
+          <input id="newport" type="number" placeholder="9501" style="flex:1; margin-right:6px;">
+          <button onclick="addPort()">加端口</button>
+        </div>
+        <div class="hint" id="lan-hint">手机 App 里填本机 IP + 上面任一端口。</div>
+      </div>
+    </div>
+
+    <div class="card" id="card-zego">
+      <div class="card-h"><span class="t">线路 · Zego 中继<i>跨网络 / 4G</i></span><span id="zego-pill" class="pill off">--</span></div>
+      <div class="card-b">
+        <div class="row"><span class="k">SDK</span><span class="v" id="zego-sdk">--</span></div>
+        <div class="row"><span class="k">会话 / 房间</span><span class="v" id="zego-sess">--</span></div>
+        <div class="row" style="margin-top:6px;"><span class="k">AppID</span><input id="z-appid" type="text" style="width:150px;" placeholder="1234567890"></div>
+        <div class="row" style="margin-top:5px;"><span class="k">AppSign</span><input id="z-sign" type="password" style="width:150px;" placeholder="粘贴后保存"></div>
+        <div style="display:flex; margin-top:9px;">
+          <button class="pri" style="flex:1; margin-right:6px;" onclick="saveZego()">保存并启用</button>
+          <button onclick="toggleZego()">停用</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span class="t">引擎与容量</span><span id="eng-pill" class="pill off">--</span></div>
+      <div class="card-b">
+        <div class="row"><span class="k">模型</span><span class="v" id="eng-load">--</span></div>
+        <div class="row"><span class="k">变声参数</span><span class="v" id="eng-param">--</span></div>
+        <div class="row"><span class="k">默认音色</span>
+          <select id="def-voice" onchange="setDefaultVoice(this.value)" style="width:150px;"></select>
+        </div>
+        <div class="row"><span class="k">并发</span><span class="v" id="cap-sum">--</span></div>
+        <div class="hint">RTF &lt; 1 才跟得上实时，可带路数 = 1 ÷ RTF。</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="col right">
+    <div class="card">
+      <div class="card-h">
+        <span class="t">在线会话<i>按接入顺序</i></span>
+        <span><button class="gh mini" onclick="clearLogs()">清空日志</button></span>
+      </div>
+      <div class="card-b" style="padding:8px 6px 4px;">
+        <div id="sessions"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span class="t">实时 RTF<i>最近 60 秒 · 虚线 = 实时边界 1.0</i></span><span id="chart-now" class="mono dim" style="font-size:11px;">--</span></div>
+      <div class="card-b chartwrap"><canvas id="chart" width="1200" height="128"></canvas></div>
+    </div>
+  </section>
+</main>
+
+<footer class="logs">
+  <div class="logs-h"><span>运行日志（服务端事件 · 最多 200 条）</span><span id="log-count" class="dim">0</span></div>
+  <div class="logs-b" id="logs"></div>
+</footer>
+
+<div class="statusbar">
+  <span><span id="ws-dot" class="dot"></span><span id="ws-txt">连接中…</span></span>
+  <span class="mono" id="sb-right">--</span>
+</div>
+
+<script>
+/* ============================================================
+ * 控制面板前端（ES5，兼容较老内核浏览器；无第三方库）
+ * ============================================================ */
+var VOICES = [
+  ['mv_yuqian','于谦'],['mv_gdg','郭德纲'],['mv_linzhiling','林志玲'],['mv_zhangzhaozhong','张召忠'],
+  ['mv_zhaozhongxiang','赵忠祥'],['mv_zhaobenshan','赵本山'],['mv_zhaoliying','赵丽颖'],['mv_huge','胡歌'],
+  ['mv_guyue','古月'],['mv_yueyunpeng','岳云鹏'],['mv_wangyin','王垠'],['mv_chenzhen','陈震'],
+  ['mv_zhangyimou','张艺谋'],['mv_liangjingru','梁静茹'],['mv_wangxinling','王心凌'],['mv_haixia','海霞'],
+  ['mv_hejiong','何炅'],['mv_sabeining','撒贝宁'],['mv_zhoutao','周涛'],['mv_dongqing','董卿'],
+  ['mv_zhangjiayi','张嘉译'],['mv_liangchaowei','梁朝伟'],['mv_zhangmanyu','张曼玉'],['mv_liujialing','刘嘉玲']
+];
+var VOICE_NAME = {};
+for (var vi = 0; vi < VOICES.length; vi++) VOICE_NAME[VOICES[vi][0]] = VOICES[vi][1];
+
+var snap = null;
+var lastLogKey = '';
+var ws = null;
+var wsOk = false;
+var logLines = [];
+
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  s = s === null || s === undefined ? '' : String(s);
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function vname(id) { return VOICE_NAME[id] || (id ? String(id).replace(/^mv_/, '') : '原声'); }
+function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+function fmtDur(sec) {
+  sec = Math.max(0, Math.round(sec || 0));
+  var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  if (h > 0) return h + ':' + pad2(m) + ':' + pad2(s);
+  return m + ':' + pad2(s);
+}
+function fmtTime(t) {
+  var d = new Date(t);
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+}
+
+/* ---------------- HTTP ---------------- */
+function api(action, args, cb) {
+  var xhr = new XMLHttpRequest();
+  xhr.open('POST', 'api/action' + (location.search || ''), true);
+  xhr.setRequestHeader('Content-Type', 'application/json');
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState !== 4) return;
+    var r = { ok: false, error: 'HTTP ' + xhr.status };
+    try { r = JSON.parse(xhr.responseText); } catch (e) {}
+    if (cb) cb(r);
+    if (!r.ok && r.error) alert(r.error);
+    refresh();
+  };
+  xhr.send(JSON.stringify({ action: action, args: args || {} }));
+}
+
+function refresh() {
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', 'api/state' + (location.search || ''), true);
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState !== 4) return;
+    if (xhr.status === 200) {
+      try { apply(JSON.parse(xhr.responseText)); } catch (e) {}
+    }
+  };
+  xhr.send();
+}
+
+/* ---------------- WebSocket ---------------- */
+function connect() {
+  var proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+  var url = proto + location.host + '/ws' + (location.search || '');
+  try { ws = new WebSocket(url); } catch (e) { scheduleReconnect(); return; }
+  ws.onopen = function () { wsOk = true; setWsState(true); };
+  ws.onmessage = function (ev) {
+    try {
+      var m = JSON.parse(ev.data);
+      if (m.type === 'state') apply(m.data);
+    } catch (e) {}
+  };
+  ws.onclose = function () { wsOk = false; setWsState(false); scheduleReconnect(); };
+  ws.onerror = function () { wsOk = false; setWsState(false); };
+}
+var reconnectTimer = null;
+function scheduleReconnect() {
+  if (reconnectTimer) return;
+  reconnectTimer = setTimeout(function () { reconnectTimer = null; connect(); }, 3000);
+  // 断线期间用轮询兜底
+  if (!wsOk) { try { refresh(); } catch (e) {} }
+}
+function setWsState(on) {
+  $('ws-dot').className = 'dot ' + (on ? 'on' : 'off');
+  $('ws-txt').innerHTML = on ? '实时连接' : '已断开，正在重连…（3 秒）';
+}
+
+/* ---------------- 渲染 ---------------- */
+function apply(s) {
+  snap = s;
+  renderKpi(s);
+  renderRoutes(s);
+  renderEngine(s);
+  renderSessions(s);
+  renderLogs(s.logs || []);
+  drawChart(s.history || []);
+  $('sb-right').innerHTML = '面板 :' + (location.port || 9600) + '  ·  快照 ' + fmtTime(s.t) + '  ·  数据 ' + (wsOk ? 'WebSocket' : '轮询');
+}
+
+function rtfClass(v) { return v <= 0 ? 'dim' : (v < 0.95 ? 'g' : (v < 1.15 ? 'o' : 'r')); }
+
+function renderKpi(s) {
+  $('k-up').textContent = fmtDur(s.uptimeSec);
+  var c = s.stats.count, mx = s.cfg.maxSessions;
+  $('k-sess').innerHTML = c + '<span class="dim" style="font-size:11px;">/' + mx + '</span>';
+  var r = s.stats.avgRtf;
+  var rtfEl = $('k-rtf');
+  rtfEl.textContent = r > 0 ? r.toFixed(2) : (s.cfg.bypassOnly ? '直通' : '--');
+  rtfEl.className = s.cfg.bypassOnly ? 'b' : rtfClass(r);
+  var capEl = $('k-cap');
+  if (s.cfg.bypassOnly) { capEl.textContent = '直通'; capEl.className = 'b'; }
+  else if (!r) { capEl.textContent = '--'; capEl.className = 'dim'; }
+  else if (s.stats.capacity < 1) { capEl.textContent = '不足1路'; capEl.className = 'r'; }
+  else { capEl.textContent = s.stats.capacity + ' 路'; capEl.className = rtfClass(r); }
+  var cpuEl = $('k-cpu');
+  cpuEl.textContent = s.stats.cpuPct + '%';
+  var cores = s.stats.cores || 1;
+  cpuEl.className = s.stats.cpuPct > cores * 80 ? 'r' : (s.stats.cpuPct > cores * 55 ? 'o' : 'g');
+  $('k-mem').innerHTML = s.stats.rssMB + '<span class="dim" style="font-size:11px;">MB</span>';
+}
+
+function renderRoutes(s) {
+  var lan = null, zego = null;
+  for (var i = 0; i < s.routes.length; i++) {
+    if (s.routes[i].name === 'lan') lan = s.routes[i];
+    if (s.routes[i].name === 'zego') zego = s.routes[i];
+  }
+
+  // ---- LAN
+  if (lan) {
+    var allBound = true, anyErr = false;
+    var html = '';
+    for (var j = 0; j < lan.detail.length; j++) {
+      var p = lan.detail[j];
+      if (!p.bound) allBound = false;
+      if (p.err && p.err !== '') anyErr = true;
+      html += '<div class="portrow">' +
+        '<span class="addr">:' + p.port + ' <span class="dot ' + (p.bound ? 'on' : 'off') + '"></span></span>' +
+        '<span class="meta">收 ' + p.pktsIn + ' 包 / ' + p.kbIn + ' KB' + (p.badPkts ? ' · 坏包 ' + p.badPkts : '') + '</span>' +
+        (lan.detail.length > 1 ? '<button class="gh mini" onclick="delPort(' + p.port + ')">×</button>' : '') +
+        '</div>';
+      if (p.err) html += '<div class="hint" style="color:#ff6b6b;">' + esc(p.err) + '</div>';
+    }
+    $('lan-ports').innerHTML = html;
+    var pill = $('lan-pill');
+    if (anyErr) { pill.className = 'pill err'; pill.textContent = '端口异常'; }
+    else if (allBound && lan.enabled) { pill.className = 'pill ok'; pill.textContent = '监听中 · ' + lan.sessions + ' 路'; }
+    else { pill.className = 'pill warn'; pill.textContent = '未监听'; }
+  }
+
+  // ---- Zego
+  if (zego) {
+    var zp = $('zego-pill');
+    if (!zego.enabled) { zp.className = 'pill off'; zp.textContent = '未启用'; }
+    else if (zego.sdkState === 'ready') { zp.className = 'pill ok'; zp.textContent = '已接入'; }
+    else if (zego.sdkState === 'error') { zp.className = 'pill err'; zp.textContent = '配置不全'; }
+    else { zp.className = 'pill warn'; zp.textContent = '待接入'; }
+    $('zego-sdk').textContent = zego.sdkState === 'ready' ? '已加载' : (zego.sdkState === 'error' ? '有错' : '未安装');
+    $('zego-sess').textContent = zego.sessions + ' 路 · ' + (zego.detail.roomPrefix || 'vc_');
+    if (document.activeElement !== $('z-appid')) $('z-appid').value = zego.detail.appId ? String(zego.detail.appId) : '';
+    $('zego-sdk').title = zego.sdkError || '';
+    $('zego-pill').title = zego.sdkError || '';
+  }
+}
+
+function renderEngine(s) {
+  var e = s.engine;
+  var pill = $('eng-pill');
+  if (s.cfg.bypassOnly) { pill.className = 'pill warn'; pill.textContent = '直通模式'; }
+  else if (e.error) { pill.className = 'pill err'; pill.textContent = '加载失败'; }
+  else if (e.loaded) { pill.className = 'pill ok'; pill.textContent = '就绪'; }
+  else if (e.loading) { pill.className = 'pill warn'; pill.textContent = '加载中'; }
+  else { pill.className = 'pill off'; pill.textContent = '未加载'; }
+  $('eng-load').textContent = e.loaded ? ('就绪 · ' + e.loadMs + ' ms') : (s.cfg.bypassOnly ? '未加载（直通）' : (e.loading ? '加载中…' : '待加载'));
+  $('eng-param').textContent = e.steps + ' 步 · ' + e.threads + '/' + s.stats.cores + ' 线程 · ' + e.voices + ' 音色';
+
+  var sel = $('def-voice');
+  if (sel.getAttribute('data-built') !== '1') {
+    var h = '';
+    for (var i = 0; i < VOICES.length; i++) {
+      h += '<option value="' + VOICES[i][0] + '">' + VOICES[i][1] + '</option>';
+    }
+    sel.innerHTML = h;
+    sel.setAttribute('data-built', '1');
+  }
+  if (document.activeElement !== sel) sel.value = s.cfg.defaultVoice;
+
+  $('cap-sum').textContent = s.cfg.maxSessions + ' 路 · 峰值 ' + s.stats.peak + ' · 拒 ' + s.stats.rejected;
+}
+
+function voiceOptions(cur) {
+  var h = '';
+  for (var i = 0; i < VOICES.length; i++) {
+    h += '<option value="' + VOICES[i][0] + '"' + (VOICES[i][0] === cur ? ' selected' : '') + '>' + VOICES[i][1] + '</option>';
+  }
+  return h;
+}
+
+function renderSessions(s) {
+  var box = $('sessions');
+  // 用户正在表格里操作（下拉音色 / 点按钮）时不要重建，避免下拉被刷掉
+  var ae = document.activeElement;
+  if (ae && ae !== document.body && box.contains && box.contains(ae)) return;
+  if (!s.sessions.length) {
+    box.innerHTML = '<div class="empty">暂时没有手机接入<br>' +
+      '<b>' + (s.routes[0] && s.routes[0].detail[0] ? ('UDP :' + s.routes[0].detail[0].port) : 'UDP :9500') + '</b> 已就绪 · ' +
+      '在手机 App 里填本机 IP，然后按住说话</div>';
+    return;
+  }
+  var h = '<table><thead><tr>' +
+    '<th style="width:58px;">线路</th><th>设备 / 地址</th><th style="width:138px;">音色</th>' +
+    '<th style="width:64px;">模式</th><th style="width:52px;">RTF</th><th style="width:58px;">积压</th>' +
+    '<th style="width:52px;">丢帧</th><th style="width:56px;">时长</th><th style="width:104px;">操作</th>' +
+    '</tr></thead><tbody>';
+
+  for (var i = 0; i < s.sessions.length; i++) {
+    var x = s.sessions[i];
+    var isBusy = s.stats.busyKey === x.key;
+    var rt = x.rtf || 0;
+    var routeTag = x.route === 'zego' ? '<span class="tag vc" style="color:#a78bfa;background:rgba(167,139,250,.12);">ZEGO</span>'
+                                      : '<span class="tag vc">LAN</span>';
+    h += '<tr>' +
+      '<td>' + routeTag + '</td>' +
+      '<td><div class="ell" style="font-size:12px;">' + esc(x.label || x.devId || x.key) + '</div>' +
+        '<div class="ell mono" style="font-size:10.5px;color:#5b6674;">' + esc(x.addr) + (isBusy ? ' · 推理中' : '') + '</div></td>' +
+      '<td><select style="width:124px;" onchange="setVoice(this, \'' + esc(x.key) + '\')">' + voiceOptions(x.wantVoice) + '</select></td>' +
+      '<td>' + (x.mode === 'bypass' ? '<span class="tag bypass">直通</span>' : '<span class="tag vc">变声</span>') + '</td>' +
+      '<td class="num ' + rtfClass(rt) + '">' + (x.mode === 'bypass' ? '—' : (rt > 0 ? rt.toFixed(2) : '—')) + '</td>' +
+      '<td class="num ' + (x.lagMs > 300 ? 'o' : 'dim') + '">' + x.lagMs + '<span style="font-size:10px;">ms</span></td>' +
+      '<td class="num ' + (x.dropMs > 100 ? 'r' : 'dim') + '">' + x.dropMs + '</td>' +
+      '<td class="num dim">' + fmtDur(x.ageSec) + '</td>' +
+      '<td style="white-space:nowrap;">' +
+        '<button class="mini" onclick="setMode(\'' + esc(x.key) + '\',\'' + (x.mode === 'bypass' ? 'meanvc2' : 'bypass') + '\')">' + (x.mode === 'bypass' ? '开变声' : '直通') + '</button> ' +
+        '<button class="gh mini" onclick="kick(\'' + esc(x.key) + '\')">踢</button>' +
+      '</td>' +
+      '</tr>';
+  }
+  h += '</tbody></table>';
+  box.innerHTML = h;
+
+  // 保持下拉框在焦点时不被刷掉
+  for (var k = 0; k < s.sessions.length; k++) {
+    var sel = box.getElementsByTagName('select')[k];
+    if (sel && sel === document.activeElement) { /* 用户正在选，跳过 */ }
+  }
+}
+
+function renderLogs(list) {
+  var box = $('logs');
+  var h = '';
+  var start = Math.max(0, list.length - 200);
+  for (var i = start; i < list.length; i++) {
+    var L = list[i];
+    var cls = L.level === 'warn' ? 'logline warn' : 'logline';
+    h += '<div class="' + cls + '"><span class="ts">' + fmtTime(L.t) + '</span> ' +
+      (L.key ? '<span class="ky">[' + esc(L.key) + ']</span> ' : '') + esc(L.text) + '</div>';
+  }
+  box.innerHTML = h || '<div class="logline dim">（暂无日志）</div>';
+  $('log-count').textContent = list.length + ' 条';
+  if (box.scrollTop + box.clientHeight >= box.scrollHeight - 30) box.scrollTop = box.scrollHeight;
+}
+
+/* ---------------- 图表 ---------------- */
+function drawChart(hist) {
+  var cv = $('chart');
+  if (!cv) return;
+  // 去掉开头没有会话时的 0 值，曲线从有负载那一刻开始画
+  var skip = 0;
+  while (skip < hist.length - 1 && hist[skip] === 0) skip++;
+  hist = hist.slice(skip);
+  var dpr = window.devicePixelRatio || 1;
+  var w = cv.parentNode.clientWidth;
+  var hh = Math.max(96, cv.parentNode.clientHeight);
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(hh * dpr)) {
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(hh * dpr);
+  }
+  var ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, hh);
+
+  var padL = 30, padR = 8, padT = 8, padB = 16;
+  var iw = w - padL - padR, ih = hh - padT - padB;
+  var peakV = 0;
+  for (var i = 0; i < hist.length; i++) if (hist[i] > peakV) peakV = hist[i];
+  var cands = [1.2, 1.5, 2.0, 2.5, 3.0, 4.0];
+  var maxY = cands[cands.length - 1];
+  for (var ci = 0; ci < cands.length; ci++) if (cands[ci] >= peakV * 1.12) { maxY = cands[ci]; break; }
+
+  // 网格
+  ctx.font = '10px Consolas, monospace';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  var rows = 4;
+  for (var r = 0; r <= rows; r++) {
+    var v = maxY * r / rows;
+    var y = padT + ih - (ih * r / rows);
+    ctx.strokeStyle = '#1a222c';
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillStyle = '#4d5764';
+    ctx.fillText(v.toFixed(1), padL - 5, y);
+  }
+
+  // 实时边界 1.0
+  var y1 = padT + ih - (ih * (1.0 / maxY));
+  ctx.strokeStyle = 'rgba(242,183,61,.55)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(padL, y1); ctx.lineTo(w - padR, y1); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(242,183,61,.8)';
+  ctx.textAlign = 'left';
+  ctx.fillText('实时 1.0', padL + 4, y1 - 8);
+
+  if (hist.length < 2) {
+    ctx.fillStyle = '#4d5764';
+    ctx.textAlign = 'center';
+    ctx.fillText('等待数据…', padL + iw / 2, padT + ih / 2);
+    $('chart-now').textContent = '--';
+    return;
+  }
+
+  var step = iw / Math.max(1, hist.length - 1);
+  var x0 = padL;
+
+  // 面积
+  var grad = ctx.createLinearGradient(0, padT, 0, padT + ih);
+  grad.addColorStop(0, 'rgba(61,220,151,.28)');
+  grad.addColorStop(1, 'rgba(61,220,151,0)');
+  ctx.beginPath();
+  ctx.moveTo(x0, padT + ih);
+  for (var a = 0; a < hist.length; a++) {
+    ctx.lineTo(x0 + a * step, padT + ih - ih * Math.min(1, hist[a] / maxY));
+  }
+  ctx.lineTo(x0 + (hist.length - 1) * step, padT + ih);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // 折线
+  ctx.beginPath();
+  for (var b = 0; b < hist.length; b++) {
+    var px = x0 + b * step, py = padT + ih - ih * Math.min(1, hist[b] / maxY);
+    if (b === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = '#3ddc97';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  var last = hist[hist.length - 1];
+  var lx = x0 + (hist.length - 1) * step;
+  var ly = padT + ih - ih * Math.min(1, last / maxY);
+  ctx.beginPath();
+  ctx.arc(lx, ly, 2.6, 0, Math.PI * 2);
+  ctx.fillStyle = last < 0.95 ? '#3ddc97' : (last < 1.15 ? '#f2b73d' : '#ff6b6b');
+  ctx.fill();
+
+  $('chart-now').textContent = '当前 ' + last.toFixed(2) + '  ·  峰值 ' + Math.max.apply(null, hist).toFixed(2);
+  $('chart-now').className = 'mono ' + rtfClass(last);
+}
+
+/* ---------------- 操作 ---------------- */
+function setVoice(sel, key) {
+  api('session.voice', { key: key, voice: sel.value });
+}
+function setMode(key, mode) { api('session.mode', { key: key, mode: mode }); }
+function kick(key) { if (confirm('断开这个会话？\n' + key)) api('session.kick', { key: key }); }
+function setDefaultVoice(id) { api('session.defaultVoice', { voice: id }); }
+function addPort() {
+  var v = parseInt($('newport').value, 10);
+  if (!v) { alert('填一个端口号，例如 9501'); return; }
+  api('route.addPort', { route: 'lan', port: v }, function () { $('newport').value = ''; });
+}
+function delPort(p) { api('route.removePort', { route: 'lan', port: p }); }
+function saveZego() {
+  var appId = parseInt($('z-appid').value, 10) || 0;
+  var sign = $('z-sign').value || '';
+  api('route.configure', { route: 'zego', appId: appId, appSign: sign, enabled: true });
+  $('z-sign').value = '';
+}
+function toggleZego() { api('route.toggle', { route: 'zego' }); }
+function clearLogs() { api('log.clear', {}); }
+
+/* ---------------- 启动 ---------------- */
+window.onresize = function () { if (snap) drawChart(snap.history || []); };
+connect();
+refresh();
+</script>
+</body>
+</html>
