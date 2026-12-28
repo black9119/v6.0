@@ -456,6 +456,12 @@ function handleCtrl(msg, rinfo) {
   if (cmd === 'hello') {
     const s = getOrCreate(key, rinfo, obj.voice);
     s.lastSeen = nowMs();
+    // 握手时手机带来的模式优先（会话还是干净的才直接采纳）
+    const wantMode = obj.mode === 'bypass' ? 'bypass' : (obj.mode === 'meanvc2' ? 'meanvc2' : null);
+    if (wantMode && !s.engine && s.inQueue.length === 0 && s.ctrlQ.length === 0) {
+      if (wantMode === 'bypass') s.mode = 'bypass';
+      else if (!BYPASS_ONLY) s.mode = 'meanvc2';
+    }
     s.sendCtrl({
       type: 'hello', ok: true, sr: SR48, voice: s.wantVoice, mode: s.mode, steps: STEPS,
       rtf: s.rtf, voices: VOICES, models: modelsLoaded, bypassOnly: BYPASS_ONLY,

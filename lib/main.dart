@@ -152,6 +152,13 @@ class _LanPageState extends State<LanPage> {
         break;
       case 'hello':
         final Object? modes = e['mode'];
+        if (modes is String) {
+          final bool srvBypass = modes == 'bypass';
+          if (srvBypass != _bypass && mounted) {
+            setState(() => _bypass = srvBypass);
+            _savePrefs();
+          }
+        }
         _log('服务器握手成功：模式 $modes，steps ${e['steps']}，音色 ${e['voice']}');
         break;
       case 'voice':
@@ -162,6 +169,9 @@ class _LanPageState extends State<LanPage> {
         }
         break;
       case 'mode':
+        if (e['mode'] is String && mounted) {
+          setState(() => _bypass = e['mode'] == 'bypass');
+        }
         if (e['ok'] == true) {
           _log('模式：${e['mode'] == 'bypass' ? '原声直通' : 'PC 模型变声'}');
         } else {
