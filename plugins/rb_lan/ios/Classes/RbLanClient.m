@@ -18,12 +18,14 @@
 #import <time.h>
 #import <unistd.h>
 
-static const int kResTaps = 96;
+enum {
+  kResTaps = 96,
+  kRxCap = 96000, // 2 秒 @48k float
+  kTxCap = 48000, // 1 秒 @48k int16
+  kFrame48 = 960, // 20 ms
+  kFrame16 = 320, // 20 ms
+};
 static const float kResFc = 0.16f;
-static const int kRxCap = 96000; // 2 秒 @48k float
-static const int kTxCap = 48000; // 1 秒 @48k int16
-static const int kFrame48 = 960; // 20 ms
-static const int kFrame16 = 320; // 20 ms
 
 static const uint8_t kMagic[4] = {'L', 'S', 'V', '1'};
 static const uint8_t kTypeAudio = 1;
@@ -340,7 +342,8 @@ static double rb_now_ms(void) {
       if (!tq) return;
       __weak RbLanClient *ws = self;
       dispatch_async(tq, ^{
-        if (ws->_running) ws->_talking = 1;
+        RbLanClient *ss = ws;
+        if (ss && ss->_running) ss->_talking = 1;
       });
     });
   } else {
@@ -506,7 +509,18 @@ static double rb_now_ms(void) {
     [self emit:@"error" payload:@{@"msg": j[@"msg"] ?: @"服务器错误"}];
     return;
   }
-  if ([type isEqualToString:@"voice"] || [type isEqualToString:@"mode"] || [type isEqualToString:@"reset"] || [type isEqualToString:@"status"]) {
+  if ([type isEqualToString:@"reset"]) {
+    // 服务器已 flush 完旧流并回 ack：此时把下行缓冲再清一次，丢掉上一句的尾音
+    if ([j[@"ok"] boolValue]) {
+      _rxR = 0;
+      _rxW = 0;
+      _playing = 0;
+      _lastSeq = -1;
+    }
+    [self emit:type payload:j];
+    return;
+  }
+  if ([type isEqualToString:@"voice"] || [type isEqualToString:@"mode"] || [type isEqualToString:@"status"]) {
     [self emit:type payload:j];
   }
 }
