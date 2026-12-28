@@ -1,7 +1,7 @@
-name: ios_voice_controller
-description: "iOS Voice Controller"
+name: local_voice_server
+description: "本地服务器：手机端客户端 —— 同一 WiFi 下把麦克风 48k PCM 发给 PC 变声服务器（MeanVC2），再回放变声后的声音"
 publish_to: 'none'
-version: 5.0.23+24
+version: 6.0.0+1
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
@@ -9,31 +9,14 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  cupertino_icons: ^1.0.8
   shared_preferences: ^2.2.3
-  zego_express_engine: 3.25.0
-  audioplayers: ^5.2.1
-  intl: ^0.19.0
-  rb_voice:
-    path: plugins/rb_voice
-  url_launcher: ^6.2.5
-  flutter_slidable: ^3.1.2
-
-
-flutter:
-  uses-material-design: true
-  assets:
-    - assets/audio/
-    - assets/meanvc2/
-    - assets/phone/
-    - assets/ui/
-    - assets/ui/icons/
-    - assets/ui/icons/2.0x/
-    - assets/ui/icons/3.0x/
-    - assets/ui/text/
-    - assets/ui/text/2.0x/
-    - assets/ui/text/3.0x/
+  rb_lan:
+    path: plugins/rb_lan
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true

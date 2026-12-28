@@ -11,9 +11,9 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>电话</string>
+	<string>本地服务器</string>
 	<key>CFBundleDisplayName</key>
-	<string>电话</string>
+	<string>本地服务器</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -33,8 +33,6 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
@@ -44,31 +42,12 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>语音通话需要使用麦克风采集声音</string>
-	<key>NSCameraUsageDescription</key>
-	<string>语音通话需要使用摄像头（视频通话场景）</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>需要访问相册以选择或保存图片</string>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>需要保存图片到相册</string>
-	<key>NSContactsUsageDescription</key>
-	<string>需要访问通讯录以显示联系人</string>
-	<key>LSApplicationQueriesSchemes</key>
-	<array>
-		<string>facetime</string>
-		<string>facetime-prompt</string>
-	</array>
+	<string>本地服务器需要使用麦克风采集你的声音，发给同一 WiFi 下的 PC 变声服务器</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>需要访问局域网以进行点对点语音通话</string>
-	<!-- AI 音色模型导入：允许 Finder/iTunes 直接拖入 Documents/rvc -->
-	<key>UIFileSharingEnabled</key>
-	<true/>
-	<key>LSSupportsOpeningDocumentsInPlace</key>
-	<true/>
-	<!-- VoIP后台保活权限（去掉 audio：A 端无需后台音频，降低 iOS 12 待机耗电） -->
+	<string>需要访问局域网，把语音发给同一 WiFi 下的 PC 变声服务器并接收变声后的声音</string>
 	<key>UIBackgroundModes</key>
 	<array>
-		<string>voip</string>
+		<string>audio</string>
 	</array>
 </dict>
 </plist>

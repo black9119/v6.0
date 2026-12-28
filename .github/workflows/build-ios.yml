@@ -1,14 +1,11 @@
-name: Manual Build Unsigned IPA iOS12
+name: Manual Build Unsigned IPA - 本地服务器 v6.0
 
 on:
   workflow_dispatch:
 
 jobs:
   build:
-    # macos-14 镜像已被 GitHub 下线；macos-15 默认 arm64 公共队列容量紧张，
-    # 连续排队 15 分钟抢不到 runner 就失败，改用 macos-15-intel（队列更空，
-    # Xcode 交叉编译 arm64 iOS 目标不依赖宿主架构）。
-    # 不自选 Xcode：镜像默认的 Xcode 才带完整的 iOS 平台，切换到旧版会报 “iOS 18.2 未安装”
+    # macos-15-intel：队列比 arm64 空；Xcode 交叉编译 arm64 iOS 目标不依赖宿主架构
     runs-on: macos-15-intel
     steps:
       - name: Checkout source
@@ -46,7 +43,6 @@ jobs:
           pod install --repo-update
 
       # 只生成 ios/Flutter/Generated.xcconfig，不真正调用 xcodebuild
-      # （直接 flutter build ios 会因未配置 Development Team 而失败，实际编译交给下面的 archive）
       - name: Generate iOS build config
         run: flutter build ios --release --no-codesign --config-only
 
@@ -62,29 +58,30 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
-            MARKETING_VERSION=19.0 \
-            CURRENT_PROJECT_VERSION=19 \
             ENABLE_USER_SCRIPT_SANDBOXING=NO
 
-      - name: Build unsigned IPA
+      - name: Build unsigned IPA (本地服务器.ipa)
         run: |
           cd ios
           APP_PATH="build/Runner.xcarchive/Products/Applications/Runner.app"
-          if [ -d "$APP_PATH" ]; then
-            echo "✅ 找到 Runner.app"
-            rm -rf Payload
-            mkdir -p Payload
-            cp -R "$APP_PATH" Payload/
-            zip -q -r Runner.ipa Payload
-            mv Runner.ipa build/
-            ls -la build/
-          else
+          if [ ! -d "$APP_PATH" ]; then
             echo "❌ 找不到 Runner.app，archive 失败"
             exit 1
           fi
+          echo "✅ 找到 Runner.app"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP_PATH/Info.plist"
+          rm -rf Payload 本地服务器.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -q -r 本地服务器.ipa Payload
+          mv 本地服务器.ipa build/
+          ls -la build/
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Runner-unsigned-ipa-ios12
-          path: ios/build/Runner.ipa
+          name: local-server-v600-ipa
+          path: ios/build/本地服务器.ipa
+          if-no-files-found: error

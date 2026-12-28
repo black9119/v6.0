@@ -48,3 +48,8 @@ Runner-unsigned-ipa.zip
 
 # 端侧 ONNX Runtime 静态框架（pod install 自动下载，不入库）
 plugins/rb_voice/ios/Frameworks/
+
+# v6.0 additions
+pc-server/node_modules/
+pc-server/runtime/
+pc-server/*.zip

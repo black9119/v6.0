@@ -1,9 +1,0 @@
-Package: com.rbck.probe
-Name: RBCKProbe
-Version: 0.1.0
-Architecture: iphoneos-arm
-Description: CallKit 可行性探针：验证 callservicesd 是否接受电话进程作为 CallKit 客户端，以及真实来电时是否原生下发保持/恢复
-Maintainer: rb
-Author: rb
-Section: Tweaks
-Depends: mobilesubstrate

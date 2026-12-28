@@ -1,0 +1,13 @@
+{
+  "name": "local-vc-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "本地变声服务器（MeanVC2 流式推理，UDP 48k PCM 回环）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "onnxruntime-node": "^1.31.1"
+  }
+}
