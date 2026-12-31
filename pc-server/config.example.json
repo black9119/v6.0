@@ -2,7 +2,8 @@
   "_说明": "复制为 config.json 即可生效；命令行参数优先级更高。",
   "lan": {
     "ports": [9500],
-    "host": "0.0.0.0"
+    "host": "0.0.0.0",
+    "duplex": false
   },
   "zego": {
     "enabled": false,

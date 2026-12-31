@@ -11,6 +11,7 @@
 
 const dgram = require('dgram');
 const { FRAME48 } = require('../core/resample');
+const { PairHub } = require('../core/pair');
 const { nowMs } = require('../core/util');
 
 const MAGIC = Buffer.from('LSV1', 'ascii');
@@ -103,6 +104,8 @@ class LanRoute {
     this.enabled = true;
     this.startedAt = 0;
     this.statsTimer = null;
+    // duplex：对讲模式。音频进来直接转给配对的那台手机，不建 Session、不过变声。
+    this.pair = cfg.duplex ? new PairHub(hub) : null;
   }
 
   start() {
@@ -190,6 +193,16 @@ class LanRoute {
       t.addr = rinfo.address;
       t.port = rinfo.port;
       t.localPort = ent.port;
+      t.lastSeen = nowMs();
+
+      // 对讲模式：不进 Session，原样把这一帧转给配对的对端（int16 直通，零转换）
+      if (this.pair) {
+        this.hub.counters.audioPktsIn++;
+        this.pair.touch(key, t);
+        this.pair.routeRaw(key, audio);
+        return;
+      }
+
       this.hub.counters.audioPktsIn++;
       let s = this.hub.get(key);
       if (!s) {
@@ -224,6 +237,9 @@ class LanRoute {
       this.transports.set(key, t);
     }
     t.sock = ent.sock; t.addr = rinfo.address; t.port = rinfo.port; t.localPort = ent.port;
+    t.lastSeen = nowMs();
+    // 对讲模式：谁先点头「连接」谁先占住房间，后来的人自动配成一对
+    if (this.pair) this.pair.touch(key, t);
 
     const cmd = String(obj.cmd || obj.type || '');
     const reply = (o) => t.sendCtrl(o);
@@ -239,6 +255,16 @@ class LanRoute {
     }
 
     if (cmd === 'hello') {
+      // 对讲模式不建 Session（Session 是「变声回给自己」的模型），只做配对
+      if (this.pair) {
+        this.pair.touch(key, t);
+        reply({
+          type: 'hello', ok: true, mode: 'bypass', duplex: true,
+          peer: this.pair.peerOf(key) ? 'paired' : 'waiting',
+          server: 'pc-duplex',
+        });
+        return;
+      }
       let s = this.hub.get(key);
       if (!s) {
         this.hub.supersede('lan', rinfo.address, key);
@@ -286,6 +312,14 @@ class LanRoute {
   }
 
   _pushStats() {
+    // 对讲模式：清理 20 秒没动静的 transport，把配对槽位腾出来
+    // （手机换源端口重连会留下旧 key，不清就会一直占着对方）
+    if (this.pair) {
+      const cut = nowMs() - 20000;
+      for (const [k, t] of Array.from(this.transports)) {
+        if (!t.lastSeen || t.lastSeen < cut) this.pair.drop(k, '超时');
+      }
+    }
     for (const s of this.hub.sessions.values()) {
       if (s.meta.route !== 'lan') continue;
       s.transport.sendCtrl({
@@ -309,6 +343,7 @@ class LanRoute {
       pktsOut: pktsOut,
       kbOut: Math.round(kbOut / 1024),
       sessions: Array.from(this.hub.sessions.values()).filter((s) => s.meta.route === 'lan').length,
+      duplex: this.pair ? this.pair.info() : null,
     };
   }
 

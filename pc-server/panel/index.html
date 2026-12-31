@@ -176,6 +176,7 @@ footer.logs {
           <input id="newport" type="number" placeholder="9501" style="flex:1; margin-right:6px;">
           <button onclick="addPort()">加端口</button>
         </div>
+        <div class="hint" id="lan-duplex" style="display:none;"></div>
         <div class="hint" id="lan-hint">手机 App 里填本机 IP + 上面任一端口。</div>
       </div>
     </div>
@@ -388,9 +389,24 @@ function renderRoutes(s) {
     }
     $('lan-ports').innerHTML = html;
     var pill = $('lan-pill');
+    var dz = $('lan-duplex');
     if (anyErr) { pill.className = 'pill err'; pill.textContent = '端口异常'; }
-    else if (allBound && lan.enabled) { pill.className = 'pill ok'; pill.textContent = '监听中 · ' + lan.sessions + ' 路'; }
-    else { pill.className = 'pill warn'; pill.textContent = '未监听'; }
+    else if (lan.duplex) {
+      // 对讲模式：显示配成了几对
+      var rooms = lan.duplex.rooms || 0;
+      pill.className = rooms ? 'pill ok' : 'pill warn';
+      pill.textContent = '对讲 · ' + rooms + ' 对';
+      dz.style.display = 'block';
+      dz.innerHTML = rooms
+        ? '两台手机已接成一对，说话直接互转（未变声）。已转 <b>' + lan.duplex.routed + '</b> 包，无对端丢弃 <b>' + lan.duplex.noPeer + '</b> 包。'
+        : '对讲模式已开：等两台手机接入；接入两台后自动配对，第三台会另起一对。';
+      $('lan-hint').textContent = '对讲模式：只转发，不变声（命令行去掉 --duplex 回到变声模式）。';
+    }
+    else if (allBound && lan.enabled) {
+      pill.className = 'pill ok'; pill.textContent = '监听中 · ' + lan.sessions + ' 路';
+      dz.style.display = 'none';
+    }
+    else { pill.className = 'pill warn'; pill.textContent = '未监听'; dz.style.display = 'none'; }
   }
 
   // ---- Zego

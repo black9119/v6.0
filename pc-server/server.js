@@ -19,6 +19,8 @@
  *   node server.js --steps 1             慢机器上更快
  *   node server.js --ports 9500,9501     一次监听多个端口（多台手机分散接入）
  *   node server.js --no-panel            只要命令行，不开面板
+ *   node server.js --duplex              对讲模式：两台手机自动配对互转（不变声，用来先验「手机↔PC↔手机」）
+ *   node server.js --duplex --bypass     对讲 + 不加载模型，最轻的一套，量延迟用
  * 协议见 PROTOCOL.md；配置见 config.example.json。
  */
 'use strict';
@@ -62,6 +64,7 @@ const cfg = {
   maxLagSeconds: ARGS['max-lag'] ? parseFloat(ARGS['max-lag']) : num(voiceCfg.maxLagSeconds, 0.8),
   maxSessions: ARGS['max-sessions'] ? parseInt(ARGS['max-sessions'], 10) : Math.max(1, parseInt(num(limitCfg.maxSessions, 8), 10)),
   idleSeconds: num(limitCfg.idleSeconds, 90),
+  duplex: !!ARGS.duplex || !!lanCfg.duplex,
   lanPorts: lanPorts,
   lanHost: typeof ARGS.host === 'string' ? ARGS.host : (lanCfg.host || '0.0.0.0'),
   zegoEnabled: !!zegoCfg.enabled,
@@ -110,6 +113,9 @@ function banner() {
   console.log('  ' + line);
   console.log('  局域网 IP   ' + (lanIPs().join('  ') || '（未连网）'));
   console.log('  手机接入    UDP ' + cfg.lanPorts.join(', ') + '  （手机 App 里填上面的 IP + 端口）');
+  console.log('  工作模式    ' + (cfg.duplex
+    ? '对讲（两台手机自动配对，A↔B 互转，不变声）'
+    : '变声（进来的音频变声后回给同一台手机）'));
   console.log('  变声配置    ' + (cfg.bypassOnly ? '直通（未加载模型）' : cfg.defaultVoice + ' / ' + cfg.steps + ' 步 / ' + cfg.threads + ' 线程')
     + '  ·  音色 ' + pool.voices.length + ' 个');
   console.log('  并发上限    ' + cfg.maxSessions + ' 路');
